@@ -1,0 +1,233 @@
+---
+pagetitle: "Tariff Gaps Hide Uneven Trade Risk"
+output:
+  html_document:
+    theme: null
+    highlight: null
+    mathjax: null
+    css: report.css
+    includes:
+      after_body: report_scroll.html
+knit: (function(input, ...) rmarkdown::render(
+    input, output_file = "index.html"))
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo      = FALSE,
+  message   = FALSE,
+  warning   = FALSE,
+  fig.width  = 6,
+  fig.height = 3.5,
+  dpi        = 150,
+  out.width  = "100%"
+)
+library(dplyr)
+library(ggplot2)
+library(ggridges)
+
+df <- readRDS("../data/test4_dataset.rds")|>
+mutate(
+    tariff_gap = bound_avg - mfn_avg
+  )
+
+```
+
+<div class="report-wrap">
+
+<!-- ── HEADER ──────────────────────────────────── -->
+<!-- Edit the kicker, headline, deck, and byline.  -->
+<!-- Do not change the class names or HTML tags.   -->
+
+<header class="report-header fade-in">
+  <p class="report-kicker">
+    Data Analysis &middot; MBAA 531
+  </p>
+  <h1 class="report-headline">
+    Tariff Gaps Hide Uneven Trade Risk
+  </h1>
+  <p class="report-deck">
+    A tariff report showing how applied MFN rates, bound rates, and risk categories reveal uneven trade exposure.
+  </p>
+  <p class="report-byline">
+    By <strong>Genesis Francisco</strong> &middot;
+    Dataset: Tariff Dataset
+  </p>
+</header>
+
+
+<!-- ── SECTION 1: THE DATA ─────────────────────── -->
+
+::: {.report-section .fade-in}
+
+## The Data
+
+This report uses the WTO tariff dataset, which contains country-level import duty observations across WTO product groups. Each row represents one country by product group observation. The cleaned dataset has 3,366 rows and 14 columns, including country, product_group, bound_avg, mfn_avg, import_share, and cat_final.
+
+The main variables in this report are mfn_avg, bound_avg, tariff_gap, and cat_final. The mfn_avg column measures average most-favoured-nation applied tariff rates, while bound_avg represents tariff ceilings. The derived tariff_gap variable shows the difference between bound and applied rates, and cat_final groups observations into Low, Mid, and High tariff intensity.
+
+:::
+
+
+<!-- ── SECTION 2: THE CENTRAL FINDING ─────────── -->
+
+::: {.report-section .fade-in}
+
+## The Central Finding
+
+The central finding is that the typical country-product group has meaningful room between its bound tariff ceiling and the MFN tariff rate actually applied at the border. I created tariff_gap by subtracting mfn_avg from bound_avg. A higher tariff_gap means the bound rate is much higher than the applied MFN rate, while a lower gap means the country is applying rates closer to its ceiling.
+
+<!-- Edit the number and label text only.          -->
+<!-- Do not change the class names or HTML tags.   -->
+
+<div class="pull-stat fade-in">
+  <span class="stat-number">18.33</span>
+  <span class="stat-label">
+    Median tariff gap in percentage points.
+  </span>
+</div>
+
+The median tariff_gap is 18.33 percentage points. This means the typical observation has a bound tariff rate about 18.33 points higher than its applied MFN rate. The gap matters because it shows how much policy flexibility exists behind the observed applied tariff rate.
+
+:::
+
+
+<!-- ── SECTION 3: SCATTER CHART ───────────────── -->
+
+::: {.report-section .fade-in}
+
+## A Closer Look
+
+The scatter chart compares applied MFN average tariff rates with bound average tariff rates. Look for whether higher applied rates tend to appear with higher bound rates, and notice how many observations cluster near the lower end of both axes. The pattern helps show whether applied tariff risk moves together with formal tariff ceilings.
+
+<div class="chart-wrap">
+
+```{r scatter}
+# Paste your scatter chart from Test 3 here.
+# Replace colA and colB with your column names.
+# Keep the theme calls, they match the page style.
+ggplot(df, aes(x = mfn_avg, y = bound_avg)) +
+  geom_point(
+    alpha  = 0.35,
+    size   = 1.4,
+    colour = "#c0392b",
+    na.rm  = TRUE
+  ) +
+  labs(
+    title = NULL,
+    x = "MFN average tariff rate",
+    y = "Bound average tariff rate"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(
+      colour = "#eeeeee"
+    ),
+    axis.text = element_text(colour = "#555")
+  )
+```
+
+<p class="chart-caption">
+  Chart 1: MFN average tariff rates compared with bound average tariff rates.
+</p>
+</div>
+
+The chart shows a positive pattern overall, but most observations are still concentrated at lower tariff values. This supports the idea that tariff exposure is uneven: many observations sit in lower ranges, while a smaller group carries much higher tariff values.
+
+:::
+
+
+<!-- ── SECTION 4: RIDGE CHART ─────────────────── -->
+
+::: {.report-section .fade-in}
+
+## Across Groups
+
+The ridge chart groups observations by cat_final, the ordered Low, Mid, and High tariff category created in Test 3 and used in Test 4. I expected this grouping to show clearer separation than product groups because the categories directly summarize tariff intensity. The x-axis shows mfn_avg, so the chart highlights where each tariff category concentrates.
+
+<div class="chart-wrap">
+
+```{r ridge}
+# Paste your best ridge chart from Test 4 here.
+# Replace colX and groupCol with your column names.
+df_clean <- df |>
+  filter(!is.na(cat_final), !is.na(mfn_avg))
+
+ggplot(
+  df_clean,
+  aes(
+    x    = mfn_avg,
+    y    = cat_final,
+    fill = cat_final
+  )
+) +
+  geom_density_ridges(
+    alpha     = 0.55,
+    colour    = "white",
+    linewidth = 0.4,
+    na.rm     = TRUE
+  ) +
+  coord_cartesian(xlim = c(0, 50)) +
+  scale_fill_manual(
+    values = rep("#c0392b", 3)
+  ) +
+  labs(
+    title = NULL,
+    x = "MFN average tariff rate",
+    y = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position    = "none",
+    panel.grid.minor   = element_blank(),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_line(
+      colour = "#eeeeee"
+    ),
+    axis.text = element_text(colour = "#555")
+  )
+```
+
+<p class="chart-caption">
+  Chart 2: Distribution of MFN average tariff rates across Low, Mid, and High cat_final groups.
+</p>
+</div>
+
+The Low group is concentrated at the smallest MFN average tariff values, the Mid group sits in the center, and the High group shifts farthest to the right. This chart adds something the scatter chart cannot show as clearly: tariff risk is not only related to bound rates, but also concentrated in the High tariff category.
+
+:::
+
+
+<!-- ── CONCLUSION ──────────────────────────────── -->
+
+::: {.report-section .fade-in}
+
+## What This Means
+
+The tariff data shows that trade risk is uneven. The median tariff gap of 18.33 percentage points shows that many country-product observations have room between their bound tariff ceiling and their applied MFN tariff rate. That gap matters because it reflects policy flexibility behind the observed tariff.
+
+The scatter chart shows that MFN average tariff rates and bound average tariff rates generally move together, but the points are concentrated at lower values. The ridge chart makes the risk pattern clearer by showing how mfn_avg separates across Low, Mid, and High tariff categories.
+
+For a decision-maker, the High category deserves the most attention because it carries the greatest tariff exposure. The data shows where risk is concentrated, but it leaves a further question: which countries or product groups are driving the highest-risk observations?
+
+:::
+
+
+<!-- ── FOOTER ──────────────────────────────────── -->
+
+<footer class="report-footer">
+  <p>
+    Published via GitHub Pages &middot;
+    MBAA 531 Data Analytics &middot;
+    Vancouver Island University
+  </p>
+  <p>
+    Source:
+    <a href="https://github.com/668378847/mbaa531-report">
+      github.com/668378847/mbaa531-report
+    </a>
+  </p>
+</footer>
+
+</div><!-- end .report-wrap -->
